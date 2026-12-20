@@ -367,6 +367,7 @@ class MainActivity:Activity() {
                 val stream=Playback(this@MainActivity,surface,h,engine,
                     {text -> if(id==page){overlay.text=text;overlay.visibility=View.VISIBLE}},
                     { if(id==page){
+                        surface.contentDescription="En directo · Atrás para salir"
                         overlay.text=if(controls) "Mando habilitado  ·  Atrás para salir" else "En directo  ·  Atrás para salir"
                         ui.postDelayed({if(id==page) overlay.visibility=View.GONE},2200)
                     } },

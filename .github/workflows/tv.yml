@@ -61,3 +61,71 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 14
+  emulator:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: jgcmurcia/shieldhub
+          ref: e01a09d622eb82a0ccb71be79f58538dff78b873
+          persist-credentials: false
+          path: gateway
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: shieldhub-tv-build
+          path: dist
+      - name: Boot Android 11 emulator
+        run: |
+          set -eu
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          sudo chown "$USER" /dev/kvm
+          sdkmanager --install 'emulator' 'system-images;android-30;default;x86_64' > "$RUNNER_TEMP/sdk.log"
+          echo no | avdmanager create avd --force -n Receiver -k 'system-images;android-30;default;x86_64' -d pixel_2
+          emulator -avd Receiver -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -no-metrics > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 200 adb wait-for-device
+          for i in {1..100}; do
+            if adb shell getprop sys.boot_completed | grep -q 1; then exit 0; fi
+            sleep 2
+          done
+          tail -30 "$RUNNER_TEMP/emulator.log"
+          exit 1
+      - name: Install same release payload using a disposable test key
+        run: |
+          set -eu
+          cd dist
+          sha256sum -c SHA256SUMS
+          test "$(cat REVISION)" = "$GITHUB_SHA"
+          export TV_SIGN_PASS="$(openssl rand -hex 18)"
+          keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$RUNNER_TEMP/test.p12" -storepass:env TV_SIGN_PASS -alias shieldhub -keyalg RSA -keysize 2048 -validity 3 -dname 'CN=Emulator'
+          java -cp .:apksig.jar LocalSigner tv-unsigned.apk smoke.apk "$RUNNER_TEMP/test.p12"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose smoke.apk
+          adb install -r smoke.apk
+      - name: Test D-pad navigation, private TLS, guest login and synthetic AVC
+        run: |
+          set -eu
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get -o Acquire::Retries=3 update -qq
+            sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg >/dev/null
+          fi
+          ffmpeg -loglevel error -f lavfi -i testsrc2=size=640x360:rate=10 -frames:v 1 -c:v libx264 -preset ultrafast -tune zerolatency -f h264 "$RUNNER_TEMP/test.h264"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj '/CN=127.0.0.1' -addext 'subjectAltName=IP:127.0.0.1' -keyout "$RUNNER_TEMP/server.key" -out "$RUNNER_TEMP/server.crt" 2>/dev/null
+          export DEMO_PASS="$(openssl rand -hex 16)"
+          echo "::add-mask::$DEMO_PASS"
+          PYTHONPATH="$PWD/gateway" python3 tests/gateway.py >"$RUNNER_TEMP/hub.log" 2>&1 &
+          trap 'kill "$!" || true' EXIT
+          adb logcat -c
+          bash tests/remote.sh
+      - name: Diagnostics
+        if: failure()
+        run: |
+          tail -20 "$RUNNER_TEMP/emulator.log" || true
+          tail -12 "$RUNNER_TEMP/hub.log" || true
+          timeout 10 adb logcat -b crash -d | tail -40 || true
+      - name: Shut down emulator
+        if: always()
+        run: timeout 8 adb emu kill || true
