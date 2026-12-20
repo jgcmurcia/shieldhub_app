@@ -1,0 +1,41 @@
+name: Shield Hub TV
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tv-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Prepare JDK and Android SDK
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          if ! test -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! test -f "$ANDROID_HOME/build-tools/35.0.0/aapt2"; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+      - name: Verify Gradle distribution
+        run: |
+          curl -fsSL --retry 4 --retry-connrefused --proto '=https' --proto-redir '=https' https://services.gradle.org/distributions/gradle-8.11.1-bin.zip -o "$RUNNER_TEMP/gradle.zip"
+          echo "f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-8.11.1/bin" >> "$GITHUB_PATH"
+      - name: Run protocol tests
+        run: gradle --no-daemon --console plain :app:testReleaseUnitTest
+      - name: Check signing helper
+        run: |
+          mkdir -p dist
+          jar="$(find "$HOME/.gradle/caches/modules-2/files-2.1/com.android.tools.build/apksig/8.10.1" -name 'apksig-8.10.1.jar' -print -quit)"
+          test -s "$jar"
+          cp "$jar" dist/apksig.jar
+          javac --release 17 -cp dist/apksig.jar -d dist tools/LocalSigner.java
