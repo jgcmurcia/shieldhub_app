@@ -2,6 +2,7 @@ name: Shield Hub TV
 on:
   push:
     branches: [main]
+    paths-ignore: ['docs/**', '**/*.md', 'README.md', 'README.en.md']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -83,11 +84,24 @@ jobs:
         run: |
           set -eu
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           sudo chown "$USER" /dev/kvm
           sdkmanager --install 'emulator' 'system-images;android-30;default;x86_64' > "$RUNNER_TEMP/sdk.log"
           echo no | avdmanager create avd --force -n Receiver -k 'system-images;android-30;default;x86_64' -d pixel_2
+          avdmanager list avd
+          avd_ini="$(find "$HOME" "$RUNNER_TEMP" -name 'Receiver.ini' -type f -print -quit)"
+          test -n "$avd_ini"
+          export ANDROID_AVD_HOME="$(dirname "$avd_ini")"
+          emulator -list-avds | grep -Fx Receiver
+          adb start-server
           emulator -avd Receiver -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -no-metrics > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 200 adb wait-for-device
+          pid=$!
+          sleep 4
+          kill -0 "$pid" || { tail -40 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          timeout 120 adb wait-for-device
           for i in {1..100}; do
             if adb shell getprop sys.boot_completed | grep -q 1; then exit 0; fi
             sleep 2
