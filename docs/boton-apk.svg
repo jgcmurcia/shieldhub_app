@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="342" height="66" viewBox="0 0 342 66">
+<title>Descargar APK para Android TV</title>
+<rect x="1" y="1" width="340" height="64" rx="14" fill="#acf477" stroke="#90d267" stroke-width="2"/>
+<g fill="none" stroke="#10221f" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+<path d="M21 25Q21 21 25 21H49Q53 21 53 25V39Q53 43 49 43H25Q21 43 21 39Z M31 49H43 M34 28L42 32L34 36Z"/></g>
+<g fill="#10221f" font-family="DejaVu Sans, sans-serif">
+<text x="69" y="29" font-size="18" font-weight="bold">Descargar APK</text>
+<text x="70" y="47" font-size="12">Android TV 6.0 o posterior</text></g>
+<rect x="262" y="14" width="1" height="38" fill="#558b50"/>
+<path d="M296 21v24m-9-9 9 9 9-9" stroke="#10221f" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
