@@ -30,12 +30,34 @@ jobs:
           echo "f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6  $RUNNER_TEMP/gradle.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/gradle-8.11.1/bin" >> "$GITHUB_PATH"
-      - name: Run protocol tests
-        run: gradle --no-daemon --console plain :app:testReleaseUnitTest
-      - name: Check signing helper
+      - name: Unit tests and release build
+        run: gradle --no-daemon --console plain :app:testReleaseUnitTest :app:assembleRelease
+      - name: Check launcher, identity and alignment
         run: |
           mkdir -p dist
+          cp app/build/outputs/apk/release/app-release-unsigned.apk dist/tv-unsigned.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/zipalign" -c 4 dist/tv-unsigned.apk
+          "$tools/aapt2" dump badging dist/tv-unsigned.apk > dist/badging.txt
+          grep -F "package: name='io.github.jgcmurcia.shieldhubtv'" dist/badging.txt
+          grep -F "launchable-activity:" dist/badging.txt
+          grep -F "leanback" dist/badging.txt
+          unzip -tq dist/tv-unsigned.apk
+          printf '%s\n' "$GITHUB_SHA" > dist/REVISION
+          cp app/build/test-results/testReleaseUnitTest/TEST-*.xml dist/
+      - name: Build offline signing helper without credentials
+        run: |
           jar="$(find "$HOME/.gradle/caches/modules-2/files-2.1/com.android.tools.build/apksig/8.10.1" -name 'apksig-8.10.1.jar' -print -quit)"
           test -s "$jar"
           cp "$jar" dist/apksig.jar
           javac --release 17 -cp dist/apksig.jar -d dist tools/LocalSigner.java
+          cd dist
+          sha256sum *.jar *.class *.apk REVISION > SHA256SUMS
+          cat SHA256SUMS
+      - name: Upload unsigned build for local signing
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: shieldhub-tv-build
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
