@@ -1,0 +1,61 @@
+name: Publish Shield Hub TV 0.1.0
+on:
+  push:
+    branches: ['release/0.1.0']
+    paths: ['.github/workflows/publish-tv.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    if: github.repository == 'jgcmurcia/shieldhub_app'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check CI, checksum and Android signature before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: jgcmurcia/shieldhub_app
+          REVISION: 879d8ad36d4a546b7d60ddc6657c1de95711cdc1
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/jgcmurcia/shieldhub_app/actions/runs/50620965591 --jq '.head_sha + ":" + .conclusion')" = "$REVISION:success"
+          gh api repos/jgcmurcia/shieldhub_app/git/blobs/8de2ef528b4ef80d9e9309bea49532c86e4e993d --jq .content | base64 --decode > ShieldHub-TV.apk
+          echo '34ca191e664d1f9280d8691022b2c984b48db3384cd5caee2a08748015a28494  ShieldHub-TV.apk' > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs ShieldHub-TV.apk | tee verify.txt
+          grep -Fi 'certificate SHA-256 digest: 980ea1b7f26ad3af691b4d7b29b382722b76d852b7482c19ac24c1c6daff3605' verify.txt
+          cat > notes.md <<'END'
+          ## [Descargar ShieldHub-TV.apk](https://github.com/jgcmurcia/shieldhub_app/releases/download/v0.1.0/ShieldHub-TV.apk)
+
+          APK firmada para Android TV 6.0 o posterior · 3,43 MiB · [Instalación y ayuda](https://github.com/jgcmurcia/shieldhub_app#readme)
+
+          Instala la misma APK en cada receptor. Introduce la dirección de tu [servidor Shield Hub 0.4.0](https://github.com/jgcmurcia/shieldhub/releases/tag/v0.4.0), verifica la huella del certificado e inicia sesión. Recomendamos una cuenta de invitado por habitación.
+
+          - Elige **Ver en directo** en la primera tele y **Unirme al directo** en la segunda. Todas ven la misma imagen de la Shield.
+          - **Directo** reduce el retardo. Si hay problemas de vídeo, cierra las reproducciones y elige **HLS** antes de iniciar la captura.
+          - Al iniciar una captura desde esta versión, el sonido se queda en la Shield. La duplicación de audio queda pendiente.
+          - **Atrás** cierra la reproducción en ese receptor. Los demás pueden seguir viendo.
+
+          Probada en [Android 11 emulado con vídeo de prueba](https://github.com/jgcmurcia/shieldhub_app/actions/runs/50620965591). Pendiente de validar en receptores físicos.
+
+          [Comprobar el archivo](https://github.com/jgcmurcia/shieldhub_app/releases/download/v0.1.0/SHA256SUMS) · [Guía de verificación](https://github.com/jgcmurcia/shieldhub_app/blob/main/docs/BUILD.md)
+          END
+          gh release create v0.1.0 ShieldHub-TV.apk SHA256SUMS --target "$REVISION" --latest --title 'Shield Hub TV 0.1.0 · Android TV' --notes-file notes.md
+      - name: Verify the public download without a GitHub login
+        run: |
+          set -euo pipefail
+          mkdir public
+          cd public
+          for i in {1..6}; do
+            if curl -fsSL --proto '=https' --proto-redir '=https' --max-time 25 -o ShieldHub-TV.apk 'https://github.com/jgcmurcia/shieldhub_app/releases/latest/download/ShieldHub-TV.apk' &&
+               curl -fsSL --proto '=https' --proto-redir '=https' --max-time 15 -o SHA256SUMS 'https://github.com/jgcmurcia/shieldhub_app/releases/latest/download/SHA256SUMS' &&
+               cmp ../SHA256SUMS SHA256SUMS &&
+               sha256sum -c SHA256SUMS &&
+               cmp ../ShieldHub-TV.apk ShieldHub-TV.apk; then
+              echo 'Anonymous public download matches the verified signed APK.'
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
