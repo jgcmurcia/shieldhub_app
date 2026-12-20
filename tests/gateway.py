@@ -19,7 +19,9 @@ owner_secret = secrets.token_urlsafe(34)
 store.bootstrap("owner", owner_secret)
 owner = store.login("owner", owner_secret)
 store.create_user(owner, "viewer", os.environ["DEMO_PASS"], "guest")
-hub = multi.MultiHub("unused:5555", "https://127.0.0.1:8097", store)
+# The server validates a private device endpoint even for the simulated producer.
+# The emulator host alias below is never contacted.
+hub = multi.MultiHub("10.0.2.2:5555", "https://127.0.0.1:8097", store)
 
 data = (here / "test.h264").read_bytes()
 units = re.split(b"\x00\x00(?:\x00)?\x01", data)
