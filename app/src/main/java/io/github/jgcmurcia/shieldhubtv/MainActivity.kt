@@ -125,7 +125,7 @@ class MainActivity:Activity() {
     private fun entry(title:String,hintValue:String,kind:Int,initial:String=""):EditText {
         panel.put(label(title,13,muted,true),10)
         val field=EditText(this).apply {
-            setSingleLine(true);inputType=kind;setText(initial)
+            inputType=kind;setSingleLine(true);setText(initial)
             hint=hintValue;setHintTextColor(Color.rgb(136,153,167));textSize=16f;setTextColor(white)
             setPadding(dp(12),0,dp(12),0);isSaveEnabled=false
             background=StateListDrawable().apply {
@@ -253,7 +253,7 @@ class MainActivity:Activity() {
         val user=entry("Usuario","Nombre de la cuenta",InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,prefs.getString("name","") ?: "")
         val password=entry("Contraseña","Contraseña de Shield Hub",InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
         val code=entry("Doble factor · opcional","Código si está activado",InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
-        button("Entrar",true) {
+        val submit=button("Entrar",true) {
             val name=user.text.toString().trim()
             if(name.isEmpty() || password.text.isEmpty()){message.text="Introduce el usuario y la contraseña.";return@button}
             val data=JSONObject().put("name",name).put("password",password.text.toString())
@@ -267,7 +267,18 @@ class MainActivity:Activity() {
                 dashboard(if(saved) "" else "Esta sesión solo se mantendrá mientras la app esté abierta.")
             }
         }
-        button("Cambiar servidor"){forget()}
+        val change=button("Cambiar servidor"){forget()}
+        // Keep D-pad order deterministic, even when the keyboard resizes the panel.
+        val fields=listOf(user,password,code,submit,change)
+        val ids=listOf(R.id.username,R.id.password,R.id.otp,R.id.submit,R.id.change_server)
+        fields.forEachIndexed { index, field ->
+            field.id=ids[index]
+            if(index>0) field.nextFocusUpId=ids[index-1]
+            if(index<ids.lastIndex) {
+                field.nextFocusDownId=ids[index+1]
+                field.nextFocusForwardId=ids[index+1]
+            }
+        }
         footer(note)
         if(user.text.isEmpty()) user.requestFocus() else password.requestFocus()
     }

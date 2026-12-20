@@ -1,0 +1,7 @@
+<resources>
+    <item type="id" name="username"/>
+    <item type="id" name="password"/>
+    <item type="id" name="otp"/>
+    <item type="id" name="submit"/>
+    <item type="id" name="change_server"/>
+</resources>
