@@ -292,6 +292,7 @@ class MainActivity:Activity() {
         liveInfo=label("Consultando la Shield…",15,lime,true)
         panel.put(liveInfo,18)
         watch=button("Ver en directo",true){showVideo(h)}
+        watch.id=R.id.watch
         modeButton=button(modeText()){
             engine=if(engine==Protocol.DIRECT) Protocol.HLS else Protocol.DIRECT
             prefs.edit().putString("mode",engine).apply()
@@ -310,6 +311,7 @@ class MainActivity:Activity() {
         }
         footer(note)
         watch.requestFocus()
+        watch.post { if(screen=="dashboard" && currentFocus==null) watch.requestFocus() }
         if(foreground) ui.post(refresh)
     }
     private var polling=false

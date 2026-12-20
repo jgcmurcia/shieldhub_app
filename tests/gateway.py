@@ -42,7 +42,13 @@ def start(capture):
 
 direct.SharedCapture.start = start
 direct.SharedCapture.close = lambda c: c.stop.set()
-server=app.ThreadingHTTPServer(("127.0.0.1",8097),multi.MultiHandler)
+class TestHandler(multi.MultiHandler):
+    def log_request(self,code="-",size="-"):
+        # Only log fixed API paths. Never print headers, cookies or media URLs.
+        route=self.path if self.path in {"/api/me","/api/login","/api/presence","/api/direct"} else "other"
+        print(route,code,flush=True)
+
+server=app.ThreadingHTTPServer(("127.0.0.1",8097),TestHandler)
 server.hub=hub
 ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 ctx.load_cert_chain(here/"server.crt",here/"server.key")

@@ -125,7 +125,9 @@ class Hub(val base:HttpUrl, val certificate:X509Certificate) {
             .addInterceptor { chain ->
                 val r=chain.request()
                 Protocol.checkPath(base,r.url)
-                val req=r.newBuilder().removeHeader("Cookie")
+                // Shield Hub 0.4 uses HTTP/1.0 and closes each response. Never
+                // reuse that socket for a subsequent POST or replay controls.
+                val req=r.newBuilder().removeHeader("Cookie").header("Connection","close")
                 if(r.url.encodedPath!="/api/login") {
                     val session=token ?: throw HubFailure(401,"Inicia sesión.")
                     req.header("Cookie",Protocol.COOKIE+"="+session)
