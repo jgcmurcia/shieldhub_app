@@ -3,10 +3,12 @@
 Cliente nativo SwiftUI para iOS 17.4 o posterior, en pruebas. La Shield sigue reproduciendo el contenido. El iPhone se conecta a [Shield Hub 0.4.0](https://github.com/jgcmurcia/shieldhub/releases/tag/v0.4.0) a través de HTTPS y comparte la captura con la web y Android TV.
 
 <p align="center">
-  <img src="screenshots/viewer.png" width="240" alt="Usuario invitado reproduciendo HLS en el simulador de iPhone 17 Pro">
+  <img src="screenshots/login.png" width="29%" alt="Acceso al servidor de Shield Hub">
+  <img src="screenshots/remote.png" width="29%" alt="Emisión en directo y mando del iPhone">
+  <img src="screenshots/viewer.png" width="29%" alt="Usuario invitado sin control del mando">
 </p>
 
-El invitado del simulador de iPhone 17 Pro está viendo un vídeo de prueba por HLS. El mando se habilita según los permisos de la cuenta.
+Las capturas son del simulador de iPhone. Las barras de color corresponden al vídeo de prueba.
 
 ## Probarlo en tu iPhone
 
@@ -33,6 +35,6 @@ Cerrar un directo local deja a los demás espectadores conectados. El cambio de 
 
 ## Verificación
 
-El [ensayo de integración en GitHub Actions](https://github.com/jgcmurcia/shieldhub_app/actions/runs/51168772688) usa un simulador de iPhone, una CA desechable y el servidor de pruebas local con la revisión de Shield Hub 0.4.0 fijada. Sustituye la captura física por vídeo sintético. Se comprueban HTTPS, el rechazo de órdenes de invitado, el primer fotograma de Directo, el avance de HLS, la expulsión y el cierre de sesión. La [prueba ampliada del mando](https://github.com/jgcmurcia/shieldhub_app/actions/runs/51171955880) comprueba por separado la orden OK, la cesión temporal a otra cuenta y la recuperación del control. El código de prueba solo se incluye en compilaciones Debug del simulador.
+El [ensayo de integración en GitHub Actions](https://github.com/jgcmurcia/shieldhub_app/actions/runs/51171955880) usa un simulador de iPhone, una CA desechable y el servidor de pruebas local con la revisión de Shield Hub 0.4.0 fijada. Sustituye la captura física por vídeo sintético. Se comprueban HTTPS, el rechazo de órdenes de invitado, el primer fotograma de Directo, el avance de HLS, la expulsión y el cierre de sesión. También se comprueba que la Shield simulada reciba la orden OK, que una segunda cuenta pueda tomar el mando y que la primera lo recupere. El código de prueba solo se incluye en compilaciones Debug del simulador.
 
 En el dispositivo físico hay que comprobar por separado la biometría, el acceso a la LAN, PiP, la sincronización del sonido y la convivencia con otros receptores. El certificado del servidor debe ser de confianza para iOS. No hay excepciones de TLS ni claves de firma en el proyecto.
