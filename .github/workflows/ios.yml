@@ -1,0 +1,19 @@
+name: Shield Hub iOS
+on:
+  push:
+    branches: [feature/ios-client]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: |
+          xcodebuild -version
+          xcrun simctl list devices available | grep iPhone
+          xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -target arm64-apple-ios17.0-simulator -typecheck ios/ShieldHub/*.swift
