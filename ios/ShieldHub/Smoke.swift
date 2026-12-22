@@ -17,6 +17,11 @@ import SwiftUI
         }
         throw HubError("Tiempo agotado")
     }
+    static func screenshot(_ name: String) async throws {
+        let marker = FileManager.default.urls(for:.documentDirectory,in:.userDomainMask)[0].appendingPathComponent(name + ".captured")
+        report(name)
+        try await wait(120) { FileManager.default.fileExists(atPath:marker.path) }
+    }
     static func run(_ model: Receiver) async {
         var phase = "protocol"
         do {
@@ -32,8 +37,7 @@ import SwiftUI
             try require(parts == 2,"frame split")
             let bad = Data([UInt8(2)]+Array(repeating:UInt8(0),count:8)+[127,255,255,255])
             try require((try? wire.receive(bad) { _,_,_ in }) == nil,"packet limit")
-            report("login")
-            try await Task.sleep(nanoseconds:3_000_000_000)
+            try await screenshot("login")
             phase = "HTTPS"
             guard let password = ProcessInfo.processInfo.environment["HUB_TEST_PASS"] else { throw HubError("Missing demo session") }
             await model.signIn(address:origin.absoluteString,user:"viewer",password:password,otp:"",remember:false)
@@ -48,8 +52,7 @@ import SwiftUI
             try require(model.direct?.decoder.layer.isReadyForDisplay == true,"no decoded video")
             await model.list()
             try require(model.viewers.contains { $0.own && $0.transport == "direct" },"viewer not listed")
-            report("direct-ready")
-            try await Task.sleep(nanoseconds:4_000_000_000)
+            try await screenshot("direct-ready")
             model.stop()
             try await Task.sleep(nanoseconds:3_000_000_000)
             await model.refresh()
@@ -57,8 +60,8 @@ import SwiftUI
             model.mode = "hls"; model.start()
             try await wait(180) { model.ready || !model.playing }
             try require(model.player.timeControlStatus == .playing,"HLS not playing")
-            report("hls-ready")
-            try await Task.sleep(nanoseconds:4_000_000_000)
+            try await screenshot("hls-ready")
+            try await wait(24) { model.player.currentTime().seconds > 0 }
             try require(model.player.currentTime().seconds > 0,"HLS time")
             await model.list()
             guard let viewer = model.viewers.first(where: { $0.own && $0.transport == "hls" }) else { throw HubError("Missing lease") }
@@ -70,6 +73,30 @@ import SwiftUI
             try await hub.post("logout")
             await model.refresh()
             try require(model.hub == nil && model.me == nil,"stale session")
+            phase = "remote"
+            await model.signIn(address:origin.absoluteString,user:"pilot",password:password,otp:"",remember:false)
+            guard let pilot = model.hub, model.me?.controls.control == true else { throw HubError("No control") }
+            let peer = try await Hub.login(base:origin,name:"guestpad",password:password,factor:"")
+            await model.refresh()
+            guard let target = model.me?.delegation_targets.first(where:{ $0.name == "guestpad" }) else {
+                throw HubError("Missing second operator")
+            }
+            try await pilot.post("key",["key":"ok"])
+            try await pilot.post("control/delegate",["id":target.id,"minutes":5])
+            let delegated: Me = try await peer.call("me")
+            try require(delegated.controls.control,"missing grant")
+            await model.refresh()
+            try require(model.me?.controls.control == false,"control retained")
+            try await pilot.post("control/reclaim")
+            await model.refresh()
+            try require(model.me?.controls.control == true,"no reclaim")
+            model.mode = "direct"; model.start()
+            try await wait(100) { model.ready || !model.playing }
+            try require(model.ready,"no remote video")
+            try await screenshot("remote-ready")
+            model.stop()
+            try await peer.post("logout")
+            try await pilot.post("logout")
             report("PASS")
         } catch {
             report("FAIL \(phase) \(error.localizedDescription) \(model.message)")

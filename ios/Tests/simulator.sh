@@ -1,13 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-udid=$(xcrun simctl list devices available -j | python3 -c '
-import sys,json
-d=json.load(sys.stdin)["devices"]
-candidates=[(int(runtime.split("iOS-")[1].split("-")[0]), item) for runtime,items in d.items() if "iOS-" in runtime for item in items if item["name"].startswith("iPhone")]
-if not candidates:sys.exit("No iOS simulator installed")
-print(max(candidates,key=lambda x:(x[0],x[1]["name"].endswith(" Pro")))[1]["udid"])')
-xcrun simctl boot "$udid"
-xcrun simctl bootstatus "$udid" -b
+udid="$(cat "$RUNNER_TEMP/phone-id")"
 ssl="$(brew --prefix openssl@3)/bin/openssl"
 "$ssl" req -x509 -newkey rsa:2048 -nodes -days 2 -subj '/CN=CI Local CA' -addext 'basicConstraints=critical,CA:TRUE' -keyout "$RUNNER_TEMP/ca.key" -out "$RUNNER_TEMP/ca.crt" 2>/dev/null
 "$ssl" req -new -newkey rsa:2048 -nodes -subj '/CN=127.0.0.1' -keyout "$RUNNER_TEMP/server.key" -out "$RUNNER_TEMP/server.csr" 2>/dev/null
@@ -33,12 +26,28 @@ for i in {1..160}; do
         last="$status"
         echo "$status"
         case "$status" in
-            PASS) exit 0 ;;
+            PASS) grep -q "Mock Shield received OK" "$RUNNER_TEMP/gateway.log"; exit 0 ;;
             FAIL*) exit 1 ;;
-            login|direct-ready|hls-ready) sleep 1; xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/proof/$status.png" ;;
+            login|direct-ready|hls-ready|remote-ready)
+                sleep 2
+                xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/proof/$status.png"
+                touch "$dir/Documents/$status.captured"
+                ;;
         esac
     fi
     sleep 1
 done
 echo 'Simulator timeout'
+xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/proof/timeout.png" || true
+python3 - <<'DEBUG'
+import json,pathlib
+for f in (pathlib.Path.home()/"Library/Logs/DiagnosticReports").glob("ShieldHub*.ips"):
+    try:
+        log=json.loads(f.read_text().split("\n",1)[1])
+        print(log.get("exception",{}).get("type"))
+        for t in log.get("threads",[]):
+            if t.get("triggered"):
+                print([x.get("symbol") for x in t.get("frames",[])[:15]])
+    except Exception: pass
+DEBUG
 exit 1

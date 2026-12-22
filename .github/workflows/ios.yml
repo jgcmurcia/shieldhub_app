@@ -52,7 +52,10 @@ jobs:
           xcodebuild -version
           xcrun simctl list devices available | grep iPhone
           xcodebuild -quiet -project ios/ShieldHub.xcodeproj -scheme ShieldHub -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" ONLY_ACTIVE_ARCH=NO ARCHS="$(uname -m)" build
-      - name: Test login, permissions, Direct, HLS, kick and logout on iPhone
+      - name: Boot iPhone on the runtime matching the SDK
+        timeout-minutes: 8
+        run: bash ios/Tests/boot.sh
+      - name: Test login, permissions, Direct, HLS, kick, logout and control delegation on iPhone
         run: bash ios/Tests/simulator.sh
       - name: Compile device app without identity or signing profiles
         run: |
