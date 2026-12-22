@@ -125,7 +125,7 @@ struct SignIn: View {
 
 struct PlayerBox: UIViewControllerRepresentable {
     let model: Receiver
-    @MainActor class Delegate: NSObject, AVPlayerViewControllerDelegate {
+    @MainActor class Delegate: NSObject, @preconcurrency AVPlayerViewControllerDelegate {
         weak var owner: Receiver?
         init(_ model:Receiver) { owner = model }
         func playerViewControllerWillStartPictureInPicture(_ playerViewController:AVPlayerViewController) { owner?.pip = true }

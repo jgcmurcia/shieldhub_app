@@ -2,7 +2,7 @@ name: Shield Hub iOS
 on:
   push:
     branches: [feature/ios-client, main]
-    paths: ['ios/**', '.github/workflows/ios.yml']
+    paths: ['ios/ShieldHub/**', 'ios/Tests/**', 'ios/ShieldHub.xcodeproj/**', '.github/workflows/ios.yml']
   workflow_dispatch:
 permissions:
   contents: read

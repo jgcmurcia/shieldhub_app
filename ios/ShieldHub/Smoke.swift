@@ -27,10 +27,10 @@ import SwiftUI
             }
             var wire = Wire()
             var parts = 0
-            let bytes = Data([8]+Array(repeating:UInt8(0),count:12))
+            let bytes = Data([UInt8(8)]+Array(repeating:UInt8(0),count:12))
             for byte in bytes+bytes { try wire.receive(Data([byte])) { _,_,_ in parts += 1 } }
             try require(parts == 2,"frame split")
-            let bad = Data([2]+Array(repeating:UInt8(0),count:8)+[127,255,255,255])
+            let bad = Data([UInt8(2)]+Array(repeating:UInt8(0),count:8)+[127,255,255,255])
             try require((try? wire.receive(bad) { _,_,_ in }) == nil,"packet limit")
             report("login")
             try await Task.sleep(nanoseconds:3_000_000_000)
