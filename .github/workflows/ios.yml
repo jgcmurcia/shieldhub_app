@@ -1,19 +1,84 @@
 name: Shield Hub iOS
 on:
   push:
-    branches: [feature/ios-client]
+    branches: [feature/ios-client, main]
     paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: shield-ios-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  check:
-    runs-on: macos-26
-    timeout-minutes: 10
+  fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - run: |
+      - name: Generate synthetic video
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get -o Acquire::Retries=3 update -qq
+            sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends ffmpeg >/dev/null
+          fi
+          bash ios/Tests/fixtures.sh samples
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: synthetic-video
+          path: samples/
+          retention-days: 1
+  iphone:
+    runs-on: macos-15
+    needs: fixtures
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          repository: jgcmurcia/shieldhub
+          ref: e01a09d622eb82a0ccb71be79f58538dff78b873
+          path: server
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: synthetic-video
+          path: ${{ runner.temp }}
+      - name: Build native simulator client
+        run: |
           xcodebuild -version
           xcrun simctl list devices available | grep iPhone
-          xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -target arm64-apple-ios17.0-simulator -typecheck ios/ShieldHub/*.swift
+          xcodebuild -quiet -project ios/ShieldHub.xcodeproj -scheme ShieldHub -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" ONLY_ACTIVE_ARCH=NO ARCHS="$(uname -m)" build
+      - name: Test login, permissions, Direct, HLS, kick and logout on iPhone
+        run: bash ios/Tests/simulator.sh
+      - name: Compile device app without identity or signing profiles
+        run: |
+          xcodebuild -quiet -project ios/ShieldHub.xcodeproj -scheme ShieldHub -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/build" CODE_SIGNING_ALLOWED=NO build
+          app="$RUNNER_TEMP/build/Build/Products/Release-iphoneos/ShieldHub.app"
+          plutil -lint "$app/Info.plist"
+          test -x "$app/ShieldHub"
+          test ! -f "$app/embedded.mobileprovision"
+          mkdir -p "$RUNNER_TEMP/package/Payload"
+          cp -R "$app" "$RUNNER_TEMP/package/Payload/"
+          cd "$RUNNER_TEMP/package"
+          zip -qr ShieldHub-unsigned.ipa Payload
+          unzip -tq ShieldHub-unsigned.ipa
+          shasum -a 256 ShieldHub-unsigned.ipa > SHA256SUMS
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: ShieldHub-iOS-unsigned
+          path: |
+            ${{ runner.temp }}/package/ShieldHub-unsigned.ipa
+            ${{ runner.temp }}/package/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: iPhone-simulator
+          path: ${{ runner.temp }}/proof/*.png
+          if-no-files-found: ignore
+          retention-days: 14

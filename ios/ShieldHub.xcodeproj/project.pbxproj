@@ -1,0 +1,39 @@
+// !$*UTF8*$!
+{
+archiveVersion = 1;
+classes = {};
+objectVersion = 56;
+objects = {
+7D8CFA98D8D3943FEE0BEE98 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = API.swift; sourceTree = "<group>"; };
+5CDEA925212011CC09500EFA = { isa = PBXBuildFile; fileRef = 7D8CFA98D8D3943FEE0BEE98; };
+E72276CAD4FC89C1BA715E94 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Direct.swift; sourceTree = "<group>"; };
+814233910522A017461D7876 = { isa = PBXBuildFile; fileRef = E72276CAD4FC89C1BA715E94; };
+0E5EFB18F4286AB876DA64E0 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Receiver.swift; sourceTree = "<group>"; };
+E0C4AB1665DDB1206C4D60D2 = { isa = PBXBuildFile; fileRef = 0E5EFB18F4286AB876DA64E0; };
+9ADC982B38334BD2A5D6EC60 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldHubApp.swift; sourceTree = "<group>"; };
+FE59CE643565D15501C5085F = { isa = PBXBuildFile; fileRef = 9ADC982B38334BD2A5D6EC60; };
+BEB29FA10270460BF262CFC2 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Home.swift; sourceTree = "<group>"; };
+4AAE32E87EAE7FB2B0CC51A2 = { isa = PBXBuildFile; fileRef = BEB29FA10270460BF262CFC2; };
+3855D2A37A1C455C4D6BF1D6 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Smoke.swift; sourceTree = "<group>"; };
+330F01CA8623ABAA9A155171 = { isa = PBXBuildFile; fileRef = 3855D2A37A1C455C4D6BF1D6; };
+795A02A63DC9C1E86758E98F = { isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+624E2F743064B833967790F8 = { isa = PBXBuildFile; fileRef = 795A02A63DC9C1E86758E98F; };
+9AC3B5AD93CBC0305C62F78F = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+A8792157CB4F27FB949C035F = { isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ShieldHub.app; sourceTree = BUILT_PRODUCTS_DIR; };
+4813494D137E1631BBA301D5 = { isa = PBXGroup; children = (5694D08A2E53FFCAE0C3103E,0A3E27B8CA818264D75C8D81,); sourceTree = "<group>"; };
+5694D08A2E53FFCAE0C3103E = { isa = PBXGroup; path = ShieldHub; children = (7D8CFA98D8D3943FEE0BEE98,E72276CAD4FC89C1BA715E94,0E5EFB18F4286AB876DA64E0,9ADC982B38334BD2A5D6EC60,BEB29FA10270460BF262CFC2,3855D2A37A1C455C4D6BF1D6,795A02A63DC9C1E86758E98F,9AC3B5AD93CBC0305C62F78F,); sourceTree = "<group>"; };
+0A3E27B8CA818264D75C8D81 = { isa = PBXGroup; name = Products; children = (A8792157CB4F27FB949C035F,); sourceTree = "<group>"; };
+CAF85B0888D78F1F83771A07 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (5CDEA925212011CC09500EFA,814233910522A017461D7876,E0C4AB1665DDB1206C4D60D2,FE59CE643565D15501C5085F,4AAE32E87EAE7FB2B0CC51A2,330F01CA8623ABAA9A155171,); runOnlyForDeploymentPostprocessing = 0; };
+CAFD6B725820BD8EFB592E21 = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+E89B30AA1DC30A6AD8C34610 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (624E2F743064B833967790F8,); runOnlyForDeploymentPostprocessing = 0; };
+34A04005BCAF206EEC990BD9 = { isa = PBXNativeTarget; buildConfigurationList = 8F455BBA4522752C63BBCD2B; buildPhases = (CAF85B0888D78F1F83771A07,CAFD6B725820BD8EFB592E21,E89B30AA1DC30A6AD8C34610,); buildRules = (); dependencies = (); name = ShieldHub; productName = ShieldHub; productReference = A8792157CB4F27FB949C035F; productType = "com.apple.product-type.application"; };
+244210E48437B6556980A702 = { isa = PBXProject; attributes = { BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; }; buildConfigurationList = D8463BD3BA4B10E5916F65FA; compatibilityVersion = "Xcode 14.0"; developmentRegion = es; knownRegions = (es,Base,en,); mainGroup = 4813494D137E1631BBA301D5; productRefGroup = 0A3E27B8CA818264D75C8D81; projectDirPath = ""; projectRoot = ""; targets = (34A04005BCAF206EEC990BD9,); };
+19904BF021FFDDA8E7A11AF0 = { isa = XCBuildConfiguration; name = Debug; buildSettings = {CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0;DEBUG_INFORMATION_FORMAT = dwarf; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)"; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; ONLY_ACTIVE_ARCH = YES;}; };
+9A7A1BBA20144188A85F85D2 = { isa = XCBuildConfiguration; name = Debug; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = ShieldHub/Info.plist; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; MARKETING_VERSION = 0.1.0; PRODUCT_BUNDLE_IDENTIFIER = io.github.jgcmurcia.shieldhub.ios; PRODUCT_NAME = "$(TARGET_NAME)"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; TARGETED_DEVICE_FAMILY = 1;}; };
+B7949046FE5EE2C7AA09A52D = { isa = XCBuildConfiguration; name = Release; buildSettings = {CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0;DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; SWIFT_COMPILATION_MODE = wholemodule; SWIFT_OPTIMIZATION_LEVEL = "-O"; VALIDATE_PRODUCT = YES;}; };
+AFD87DCAA8748FD2423F2AE5 = { isa = XCBuildConfiguration; name = Release; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = ShieldHub/Info.plist; LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks"; MARKETING_VERSION = 0.1.0; PRODUCT_BUNDLE_IDENTIFIER = io.github.jgcmurcia.shieldhub.ios; PRODUCT_NAME = "$(TARGET_NAME)"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; TARGETED_DEVICE_FAMILY = 1;}; };
+D8463BD3BA4B10E5916F65FA = { isa = XCConfigurationList; buildConfigurations = (19904BF021FFDDA8E7A11AF0,B7949046FE5EE2C7AA09A52D,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+8F455BBA4522752C63BBCD2B = { isa = XCConfigurationList; buildConfigurations = (9A7A1BBA20144188A85F85D2,AFD87DCAA8748FD2423F2AE5,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+};
+rootObject = 244210E48437B6556980A702;
+}
